@@ -1,0 +1,25 @@
+import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
+import { withAuthRefresh } from "@/src/app/api/_lib/withAuthRefresh";
+import { staffAdminUrl } from "@/src/app/api/_lib/staffAdminUrl";
+
+export async function GET() {
+  try {
+    const cookieStore = await cookies();
+    return withAuthRefresh(cookieStore, (accessToken) =>
+      fetch(staffAdminUrl("/breeds"), {
+        headers: { Accept: "application/json", Authorization: `Bearer ${accessToken}` },
+        cache: "no-store",
+      })
+    );
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Unknown error";
+    return NextResponse.json(
+      {
+        error: message === "NEXT_BACKEND_API_URL is not set" ? message : "Breeds fetch failed",
+        detail: message,
+      },
+      { status: message === "NEXT_BACKEND_API_URL is not set" ? 500 : 502 }
+    );
+  }
+}
